@@ -1,0 +1,60 @@
+version: '3.9'
+
+services:
+  postgres:
+    image: postgres:16
+    container_name: imweb-postgres
+    restart: always
+    environment:
+      POSTGRES_DB: imweb
+      POSTGRES_USER: imweb
+      POSTGRES_PASSWORD: imweb123
+    ports:
+      - '5432:5432'
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U imweb']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: imweb-redis
+    restart: always
+    ports:
+      - '6379:6379'
+    command: ['redis-server', '--appendonly', 'yes']
+
+  app:
+    build: .
+    container_name: imweb-app
+    restart: always
+    ports:
+      - '3000:3000'
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    environment:
+      NODE_ENV: development
+
+      # PostgreSQL
+      DATABASE_HOST: postgres
+      DATABASE_PORT: 5432
+      DATABASE_USER: imweb
+      DATABASE_PASSWORD: imweb123
+      DATABASE_NAME: imweb
+
+      # Redis
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+
+      # JWT
+      JWT_SECRET: eb71679600fb6ff85cb981b9741d6faf
+      JWT_EXPIRES_IN: 7d
+
+volumes:
+  postgres_data:
