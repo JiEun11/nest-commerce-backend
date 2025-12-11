@@ -132,7 +132,18 @@ export class OrderService {
         await queryRunner.manager.save(OrderCoupon, orderCoupons);
       }
 
-      // 7) 재고 차감 (동시성 제어 - 비관적 락)
+      // 7) 적용된 쿠폰 상태 비활성화
+      if (discountResult.appliedCoupons.length > 0) {
+        // 사용된 쿠폰 상태 업데이트
+        for (const appliedCoupon of discountResult.appliedCoupons) {
+          await queryRunner.manager.update(
+            Coupon,
+            { id: appliedCoupon.couponId }, { isActive: false }
+          )
+        }
+      }
+
+      // 8) 재고 차감 (동시성 제어 - 비관적 락)
       for (const item of dto.orderItems) {
         await this.productService.decreaseStockWithLock(
           queryRunner,

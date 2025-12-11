@@ -49,6 +49,7 @@ describe('OrderService', () => {
         create: jest.fn(),
         save: jest.fn(),
         findOne: jest.fn(),
+        update: jest.fn(),
       },
     };
 
@@ -164,6 +165,13 @@ describe('OrderService', () => {
         mockQueryRunner,
         'prod-1',
         2,
+      );
+
+      // 사용된 쿠폰 비활성화 검증
+      expect(mockQueryRunner.manager.update).toHaveBeenCalledWith(
+        Coupon,
+        { id: 'coupon-1' },
+        { isActive: false },
       );
 
       // 결과 검증
